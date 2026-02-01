@@ -5,6 +5,7 @@ import {
   resolveAgentModelFallbacksOverride,
   resolveAgentModelPrimary,
   resolveAgentWorkspaceDir,
+  resolveDefaultAgentId,
 } from "../agents/agent-scope.js";
 import { ensureAuthProfileStore } from "../agents/auth-profiles.js";
 import { clearSessionAuthProfileOverride } from "../agents/auth-profiles/session-override.js";
@@ -93,7 +94,13 @@ export async function agentCommand(
     }
   }
   const agentCfg = cfg.agents?.defaults;
-  const sessionAgentId = agentIdOverride ?? resolveAgentIdFromSessionKey(opts.sessionKey?.trim());
+  // If the caller didn't provide a sessionKey (only --session-id), prefer the configured default agent.
+  // This avoids accidentally routing workspaces to DEFAULT_AGENT_ID="main".
+  const sessionAgentId =
+    agentIdOverride ??
+    (opts.sessionKey?.trim()
+      ? resolveAgentIdFromSessionKey(opts.sessionKey.trim())
+      : resolveDefaultAgentId(cfg));
   const workspaceDirRaw = resolveAgentWorkspaceDir(cfg, sessionAgentId);
   const agentDir = resolveAgentDir(cfg, sessionAgentId);
   const workspace = await ensureAgentWorkspace({
